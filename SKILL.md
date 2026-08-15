@@ -101,13 +101,13 @@ PEAK:execute_graphql_query(
 - Level and Zone are two coordinates on the equipment, not a chain. For central plant they
   often collapse (`Chiller / Plantroom / Plantroom`), making plant its own location.
 
-**3d — show where the faults are**: equipment, level, zone, fault mode, priority. No
-dates or fault durations; this table is about location.
+**3d — hold equipment, level and zone against every alert.** This is working material for
+the grouping decisions below, not something to show. Do not render it as a table.
 
 ## 4. Hold back the long-runners
 
-`time_in_fault_hours > 4380` (6 months) is held out of grouping and shown in its own
-table, flagged as never having recovered. No tickets proposed. Report the count.
+`time_in_fault_hours > 4380` (6 months) is held out of grouping, flagged as never having
+recovered. No tickets proposed. Report the count only, and list them if asked.
 
 Use current fault duration, not creation age. They disagree on roughly 13% of alerts, and
 creation age buries live faults on long-lived rules.
@@ -153,8 +153,19 @@ Most-severe, not most-common: most-common demotes a P2 sitting among P3s, and do
 Reliability alerts sitting among Comfort ones.
 
 Filling the slots when a group spans values: **Type** takes the nearest common parent
-(`Pumps` for CWP + PCHWP), falling back to `Units`; **Level** is filled only when every
-member shares one, otherwise `Site-wide`; **Rule name** takes the most common.
+(`Pumps` for CWP + PCHWP), falling back to `Units`; **Rule name** takes the most common.
+
+**Level** names the floors wherever it reasonably can:
+
+| Distinct levels | Slot |
+|---|---|
+| 1 | That level — `L05` |
+| 2 or 3 | All of them — `L03, L05 & L07` |
+| 4 or more | `Site-wide` |
+
+`Site-wide` is a last resort. It tells a technician nothing about where to go, and three
+floors is still a list worth reading. Count distinct `level_id`s, but write the shortest
+name each one carries — `L14`, not `L14 (NABERS IE)`.
 
 Compose description and solution directly, concisely, without presenting for approval.
 Where a group mixes templates, summarise very concisely and set solution to
@@ -167,24 +178,22 @@ say what the list is for. Keep the working vocabulary of this skill out of it �
 passes, no density, no scoring, no coverage. The reader wants to know what is broken,
 what can be sent out as one job, and who to send it to.
 
-1. **Opening line**, in prose: how many faults are open at the site, how many already
-   have an action ticket on them, how many have been faulting so long they are held
-   back.
-2. **Where the faults are** — the table from step 3.
+**Lead with the work.** Do not open with a list of every fault at the site — the reader
+came for what to dispatch, and a wall of alerts before the first ticket buries it.
+
+1. **Opening line**, in prose: how many faults are open at the site and how many of them
+   these tickets cover.
+2. **Suggested tickets**:
+
+| Ticket | Alerts | Faults it covers | Send to | Why these go together |
+|---|---|---|---|---|
+| Title, priority and impact beneath | Count | Names linked to `alert_link` | BMS, Mechanical or Facilities | What they have in common, plus any other trade that may be needed |
+
 3. **Needs its own ticket** — any P1 or P2 fault standing on its own, with its level, so
-   it gets escalated rather than buried in the lists below.
-4. **Suggested tickets**:
-
-| Ticket | Faults it covers | Send to | Why these go together |
-|---|---|---|---|
-| Title, priority and impact beneath | Names linked to `alert_link` | BMS, Mechanical or Facilities | What they have in common, plus any other trade that may be needed |
-
-5. **On their own, no ticket suggested** — alert, equipment, level, priority, with a line
-   saying these are one-offs that do not justify a trip by themselves.
-6. **Faulting more than six months** — the table from step 4, with a line saying these
-   have never recovered and are worth a look on their own terms.
-7. **Closing line**: confirm every open fault at the site appears in one of the lists
-   above, and where.
+   it gets escalated rather than lost. These are the only single faults worth showing.
+4. **Closing line**: account for everything else as counts, not lists — faults already on
+   an action ticket, lower-priority ones sitting on their own, and ones faulting more than
+   six months without recovering. Offer to list any of those.
 
 **A ticket needs at least two faults behind it.** Around 20% of alerts stand alone and a
 third of sites produce nothing else; writing a ticket for each turns this into a ticket
