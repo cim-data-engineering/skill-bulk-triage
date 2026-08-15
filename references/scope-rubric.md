@@ -1,8 +1,11 @@
 # BMS vs Mechanical vs Facilities
 
-Scope tells you who fixes it: the controls people or the plant people. Used to set the
-**proposed primary assignee** column and to decide whether a group is attendance or
-head-end work.
+Scope tells you who fixes it: the controls people or the plant people. It fills the
+"Send to" column and decides whether a group is attendance or head-end work.
+
+Attendance and head-end are working labels for deciding how to group. Do not put them in
+what the user reads — say the work needs a trip to the unit, or that it can be done from
+the head-end.
 
 ## Contents
 
@@ -36,9 +39,9 @@ building has lost today. Almost never sits alone.
 Pick **every** scope the alert cannot rule out. Fault contacts and Not Operating usually
 take all three.
 
-The **primary assignee** is the first of those in diagnostic order: BMS, then Mechanical,
-then Facilities. Name the primary in the table column and the full set in the rationale,
-so the first responder knows who to hand it to.
+The trade to send it to is the first of those in diagnostic order: BMS, then Mechanical,
+then Facilities. Name that one in the "Send to" column and mention the others in the last
+column, so whoever attends first knows who to hand it to.
 
 PEAK's own `category` field does not follow this rubric. It tags broken zone temp sensors
 as "Mechanical". Use the rubric, not the field.

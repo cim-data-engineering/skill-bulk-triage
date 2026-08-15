@@ -29,14 +29,14 @@ and it leaves the description and solution with no single source alert to copy f
 
 ## Progress
 
-- [ ] 1 Site resolved
-- [ ] 2 Alerts pulled, already-actioned excluded
-- [ ] 3 Level and zone enriched from primary equipment
-- [ ] 4 Stale gate applied
-- [ ] 5 Passes run in order
-- [ ] 6 Fields derived
-- [ ] 7 Output rendered with coverage line
-- [ ] 8 Assignees asked for, tickets written
+- [ ] 1 Site confirmed
+- [ ] 2 Open faults pulled, ones already actioned set aside
+- [ ] 3 Level and zone found for each fault
+- [ ] 4 Long-running faults held back
+- [ ] 5 Faults grouped, in order
+- [ ] 6 Ticket fields written
+- [ ] 7 Results shown, every fault accounted for
+- [ ] 8 Assignees confirmed, tickets created
 
 ---
 
@@ -101,13 +101,13 @@ PEAK:execute_graphql_query(
 - Level and Zone are two coordinates on the equipment, not a chain. For central plant they
   often collapse (`Chiller / Plantroom / Plantroom`), making plant its own location.
 
-**3d — render the enrichment table**: equipment, level, zone, fault mode, priority. No
-dates or fault durations; this table shows location shape.
+**3d — show where the faults are**: equipment, level, zone, fault mode, priority. No
+dates or fault durations; this table is about location.
 
-## 4. Stale gate
+## 4. Hold back the long-runners
 
-`time_in_fault_hours > 4380` (6 months) is held out of grouping into a separate **stale**
-table warning that these have never recovered. No tickets proposed. Report the count.
+`time_in_fault_hours > 4380` (6 months) is held out of grouping and shown in its own
+table, flagged as never having recovered. No tickets proposed. Report the count.
 
 Use current fault duration, not creation age. They disagree on roughly 13% of alerts, and
 creation age buries live faults on long-lived rules.
@@ -135,7 +135,7 @@ Then apply **level density**, which is not a level split:
 
 The test is not whether a group spans levels — nearly all do — but whether one level is
 dense enough for a dedicated trip. Nine alerts on nine floors split into nine useless
-tickets. If the sweep remainder is one alert, it drops to the ungrouped list.
+tickets. If the sweep remainder is one alert, it drops to the on-its-own list.
 
 ## 6. Derive fields
 
@@ -152,7 +152,7 @@ Keep these title forms. Users search on them; do not invent new shapes.
 Most-severe, not most-common: most-common demotes a P2 sitting among P3s, and downgrades
 Reliability alerts sitting among Comfort ones.
 
-Slot-filling when a group spans values: **Type** takes the nearest common parent
+Filling the slots when a group spans values: **Type** takes the nearest common parent
 (`Pumps` for CWP + PCHWP), falling back to `Units`; **Level** is filled only when every
 member shares one, otherwise `Site-wide`; **Rule name** takes the most common.
 
@@ -160,32 +160,42 @@ Compose description and solution directly, concisely, without presenting for app
 Where a group mixes templates, summarise very concisely and set solution to
 `Refer to linked alerts`.
 
-## 7. Output
+## 7. Show the results
 
-1. Scope line: in scope, already actioned, stale.
-2. Enrichment table.
-3. **P1/P2 singletons** above the proposal table, with level, for individual escalation.
-4. Proposal table:
+Write for a facility manager reading this between jobs. Plain sentences, headings that
+say what the list is for. Keep the working vocabulary of this skill out of it — no
+passes, no density, no scoring, no coverage. The reader wants to know what is broken,
+what can be sent out as one job, and who to send it to.
 
-| Proposed action title | Linked alerts | Proposed primary assignee | Rationale |
+1. **Opening line**, in prose: how many faults are open at the site, how many already
+   have an action ticket on them, how many have been faulting so long they are held
+   back.
+2. **Where the faults are** — the table from step 3.
+3. **Needs its own ticket** — any P1 or P2 fault standing on its own, with its level, so
+   it gets escalated rather than buried in the lists below.
+4. **Suggested tickets**:
+
+| Ticket | Faults it covers | Send to | Why these go together |
 |---|---|---|---|
-| Title, priority/impact beneath | Names linked to `alert_link` | BMS, Mechanical or Facilities | Why they group, which pass, any secondary scopes |
+| Title, priority and impact beneath | Names linked to `alert_link` | BMS, Mechanical or Facilities | What they have in common, plus any other trade that may be needed |
 
-5. Ungrouped singletons: alert, equipment, level, priority. No proposed actions.
-6. Stale table.
-7. Coverage line: every live alert accounted for as grouped, ungrouped, stale or already
-   actioned.
+5. **On their own, no ticket suggested** — alert, equipment, level, priority, with a line
+   saying these are one-offs that do not justify a trip by themselves.
+6. **Faulting more than six months** — the table from step 4, with a line saying these
+   have never recovered and are worth a look on their own terms.
+7. **Closing line**: confirm every open fault at the site appears in one of the lists
+   above, and where.
 
-**Only groups of ≥2 get tickets.** Around 20% of alerts are singletons and a third of
-sites produce nothing else; ticketing each turns this into a ticket factory. A site with
-nothing to group gets an honest null result.
+**A ticket needs at least two faults behind it.** Around 20% of alerts stand alone and a
+third of sites produce nothing else; writing a ticket for each turns this into a ticket
+factory. A site with nothing worth grouping gets told so plainly.
 
-Then ask which rows to action.
+Then ask which of the suggested tickets to create.
 
-## 8. Write
+## 8. Create the tickets
 
-**Ask specifically for the assignee.** The assignee column is a trade, not a person. Do
-not default to unassigned, do not resolve a person from the scope, do not batch-assign.
+**Ask specifically for the assignee.** The "Send to" column names a trade, not a person.
+Do not default to unassigned, do not pick a person yourself, do not batch-assign.
 
 `PEAK:search_users(name=<name>, customer_id=<id>)` — it cannot enumerate, so there is no
 picker to offer and the user must name people.
