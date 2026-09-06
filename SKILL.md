@@ -137,6 +137,16 @@ The test is not whether a group spans levels — nearly all do — but whether o
 dense enough for a dedicated trip. Nine alerts on nine floors split into nine useless
 tickets. If the sweep remainder is one alert, it drops to the on-its-own list.
 
+**Keep one ticket under roughly 50-60 alerts.** Not a hard cap, a ceiling to stay aware
+of: past it the ticket page slows down and the list is more than one person will work
+through. It is not a target either — never merge groups to fill it.
+
+If a group runs over, split it into two or three tickets. For work that needs a trip,
+split by location — a ticket covering a few floors is fine, it does not have to be one
+floor each. For head-end work, split by equipment type or by rule, since a terminal
+session does not care what floor the units are on. Whichever way it splits, say so in
+each title so the tickets read as separate jobs.
+
 ## 6. Derive fields
 
 | | Pass 1 (same equipment) | Pass 2 (fault mode) |
