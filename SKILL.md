@@ -1,6 +1,6 @@
 ---
 name: bulk-triage
-description: Groups a PEAK site's open fault alerts into a small number of dispatchable action tickets, by equipment and by fault mode with level-density splitting, so a facility manager can assign work to BMS or mechanical technicians in one pass. Only invoke when the user explicitly runs the /bulk-triage slash command. Do not auto-trigger on related phrasing like "group these alerts", "triage the site", "bulk create tickets", or "what should I action". This skill writes live action tickets, so it must be invoked deliberately. Once invoked, stay active for the rest of the session for follow-ups (another site, a re-run, drill-downs) without re-invocation.
+description: Groups a PEAK site's open fault alerts into a small number of dispatchable action tickets, by equipment and by fault mode with level-density splitting, or onto tickets already open where they plainly belong, so a facility manager can assign work to BMS or mechanical technicians in one pass. Only invoke when the user explicitly runs the /bulk-triage slash command. Do not auto-trigger on related phrasing like "group these alerts", "triage the site", "bulk create tickets", or "what should I action". This skill writes live action tickets, so it must be invoked deliberately. Once invoked, stay active for the rest of the session for follow-ups (another site, a re-run, drill-downs) without re-invocation.
 ---
 
 # Bulk Triage
@@ -30,13 +30,14 @@ and it leaves the description and solution with no single source alert to copy f
 ## Progress
 
 - [ ] 1 Site confirmed
-- [ ] 2 Open faults pulled, ones already actioned set aside
+- [ ] 2 Open faults pulled, already-actioned set aside, open tickets in hand
 - [ ] 3 Level and zone found for each fault
 - [ ] 4 Long-running faults held back
 - [ ] 5 Faults grouped, in order
 - [ ] 6 Ticket fields written
 - [ ] 7 Results shown, every fault accounted for
 - [ ] 8 Assignees confirmed, tickets created
+- [ ] 9 Alerts linked to tickets already open
 
 ---
 
@@ -59,6 +60,16 @@ Paginate on `next_offset` until `has_more` is false. If zero alerts, say so and 
 
 **Exclude alerts with a non-empty `linked_action_ids`** and report the count as "already
 actioned". Regrouping them would need unlinking, which is a do-not.
+
+Then pull what the site already has open, so the same job is not raised twice:
+
+```
+PEAK:search_action_tickets(site_ids=[X], status="open" | "in_progress" | "on_hold",
+                           include_archived=false, limit=50)
+```
+
+One call per status. Keep `ticket_id`, `title`, `assignee`, `equipment_ids` and
+`linked_alert_ids`.
 
 ## 3. Enrich with level and zone
 
@@ -115,6 +126,23 @@ creation age buries live faults on long-lived rules.
 ## 5. Group, in pass order
 
 **The first pass to claim an alert keeps it.** That is the whole clash rule.
+
+**Pass 0 — a ticket already open covers it.** Check each alert against the open tickets
+from step 2. If one is the same job, the alert goes on it instead of a new ticket — two
+tickets for one job means two people attend, or nobody does.
+
+Same job means same equipment, or same fault mode in the same place. Related is not
+enough: a VAV airflow fault does not belong on a chiller ticket. If you would not defend
+the merge to whoever owns that ticket, leave the alert to pass 1. A wrong merge buries it
+in someone else's job; a duplicate ticket is the cheaper mistake.
+
+Match on equipment and title, then confirm against the ticket's own alerts with
+`PEAK:search_alert_tickets(ticket_ids=<linked_alert_ids>)`. Not every open ticket.
+
+Give the ticket the step 6 title if it now covers more than it says, and change nothing
+else on it — if its priority understates the worst alert, say so rather than edit it. Link
+in step 9, never with `create_action_ticket`, which drags the alerts off it and leaves it
+empty.
 
 **Pass 1 — same equipment.** Any equipment with ≥2 alerts becomes one ticket. Fires on
 under 4% of alerts, but prevents a real double-dispatch: airflow block plus insufficient
@@ -199,9 +227,11 @@ came for what to dispatch, and a wall of alerts before the first ticket buries i
 |---|---|---|---|---|
 | Title, priority and impact beneath | Count | Names linked to `alert_link` | BMS, Mechanical or Facilities | What they have in common, plus any other trade that may be needed |
 
-3. **Needs its own ticket** — any P1 or P2 fault standing on its own, with its level, so
+3. **Goes on a ticket already open** — the alerts, the `ticket_link`, who has it, and its
+   new title if needed. Needs approving like a new ticket.
+4. **Needs its own ticket** — any P1 or P2 fault standing on its own, with its level, so
    it gets escalated rather than lost. These are the only single faults worth showing.
-4. **Closing line**: account for everything else as counts, not lists — faults already on
+5. **Closing line**: account for everything else as counts, not lists — faults already on
    an action ticket, lower-priority ones sitting on their own, and ones faulting more than
    six months without recovering. Offer to list any of those.
 
@@ -209,7 +239,7 @@ came for what to dispatch, and a wall of alerts before the first ticket buries i
 third of sites produce nothing else; writing a ticket for each turns this into a ticket
 factory. A site with nothing worth grouping gets told so plainly.
 
-Then ask which of the suggested tickets to create.
+Then ask what to act on — which tickets to create, and which links to make.
 
 ## 8. Create the tickets
 
@@ -232,3 +262,22 @@ Check `relinked_from_action_ids` in each response. If an alert moved off another
 ticket, tell the user, because that ticket now covers fewer alerts than it did.
 
 Report each created ticket with its `ticket_link`.
+
+## 9. Link to the tickets already open
+
+One call per target ticket — all the alerts going onto it, one action id:
+
+```
+PEAK:update_alert_tickets(ticket_ids=[<alert_ids>], field="linked_action",
+                          value=<action_ticket_id>)
+```
+
+A linked alert's status follows the action's, so the target must still be live. And
+`linked_action` silently replaces any existing link, so only pass alerts that came through
+step 2 with an empty `linked_action_ids`. Report any row that comes back `success: false`.
+
+Then the title if it needs it, and nothing else — somebody else is working that ticket:
+
+```
+PEAK:update_action_tickets(ticket_ids=[<id>], field="title", value=<new title>)
+```
