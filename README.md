@@ -2,13 +2,11 @@
 
 A PEAK skill that groups a site's open fault alerts into a short list of action tickets, each one a job you can send to one person. You approve the list in chat before it creates anything.
 
-| Ticket | Alerts | Send to | Why these go together |
-| --- | --- | --- | --- |
-| **Multiple VAVs L03, L05 & L07 - Zone Temperature Broken Sensor**<br>P3, Comfort | 6 | BMS | Same sensor fault, one trip across three floors |
-| **Multiple AHUs Site-wide - Running Out of Hours**<br>P3, Energy | 5 | BMS | Same schedule check, done from the BMS without a site walk |
-| **VAV-5-12 - Multiple Mechanical alerts**<br>P2, Comfort | 2 | Mechanical | Low airflow and poor heating on the same unit |
+| Claude chat |
+| --- |
+| [![Bulk triage results in Claude chat](docs/claude-chat.png)](docs/claude-chat.png) |
 
-Shortened example with made-up faults. In chat, the table also lists the faults in each ticket, linked to PEAK.
+Sample results for one of PEAK's demo sites.
 
 ## Install
 
